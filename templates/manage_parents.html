@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des Parents{% endblock %}
+
+{% block content %}
+
+<div class="container py-3">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>👨👩👧 Gestion des parents</h4>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addParentModal">
+
+            + Ajouter
+
+        </button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="card shadow-sm border-0">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        <th>#</th>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Téléphone</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for p in parents %}
+
+                    <tr>
+
+                        <td>{{ p.id }}</td>
+                        <td>{{ p.nom }}</td>
+                        <td>{{ p.prenom }}</td>
+                        <td>{{ p.telephone }}</td>
+                        <td>{{ p.email }}</td>
+
+                        <td>
+
+                            <!-- EDIT -->
+                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal"
+                                data-bs-target="#editParentModal{{ p.id }}">
+
+                                ✏️
+
+                            </button>
+
+                            <!-- DELETE -->
+                            <a href="{{ url_for('delete_parent', id=p.id) }}" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Supprimer ce parent ?')">
+
+                                🗑
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    <!-- MODAL EDIT -->
+                    <div class="modal fade" id="editParentModal{{ p.id }}" tabindex="-1">
+
+                        <div class="modal-dialog">
+
+                            <div class="modal-content">
+
+                                <form method="POST" action="{{ url_for('edit_parent', id=p.id) }}">
+
+                                    <div class="modal-header">
+
+                                        <h5>Modifier parent</h5>
+
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                                    </div>
+
+                                    <div class="modal-body">
+
+                                        <input type="text" name="nom" value="{{ p.nom }}" class="form-control mb-2"
+                                            required>
+
+                                        <input type="text" name="prenom" value="{{ p.prenom }}"
+                                            class="form-control mb-2" required>
+
+                                        <input type="text" name="telephone" value="{{ p.telephone }}"
+                                            class="form-control mb-2">
+
+                                        <input type="email" name="email" value="{{ p.email }}"
+                                            class="form-control mb-2">
+
+                                    </div>
+
+                                    <div class="modal-footer">
+
+                                        <button class="btn btn-success">
+                                            Modifier
+                                        </button>
+
+                                    </div>
+
+                                </form>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= ADD MODAL ================= -->
+<div class="modal fade" id="addParentModal" tabindex="-1">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('add_parent') }}">
+
+                <div class="modal-header">
+
+                    <h5>Ajouter un parent</h5>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="text" name="nom" class="form-control mb-2" placeholder="Nom" required>
+
+                    <input type="text" name="prenom" class="form-control mb-2" placeholder="Prénom" required>
+
+                    <input type="text" name="telephone" class="form-control mb-2" placeholder="Téléphone">
+
+                    <input type="email" name="email" class="form-control mb-2" placeholder="Email">
+
+                    <div class="alert alert-info">
+                        🔐 Mot de passe par défaut : <b>1234</b>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button class="btn btn-primary">
+                        Enregistrer
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    body {
+        background: #f4f6f9;
+    }
+
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+</style>
+
+{% endblock %}

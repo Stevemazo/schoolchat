@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des communiqués{% endblock %}
+
+{% block content %}
+
+<div class="row">
+
+    <div class="col-12">
+
+        <div class="card shadow border-0">
+
+            <!-- HEADER -->
+            <div class="card-header bg-primary text-white">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                    <h4 class="mb-0">
+                        <i class="bi bi-megaphone-fill"></i>
+                        Gestion des communiqués
+                    </h4>
+
+                    <button class="btn btn-light btn-sm mt-2 mt-md-0" data-bs-toggle="modal"
+                        data-bs-target="#addCommuniqueModal">
+
+                        <i class="bi bi-plus-circle-fill"></i>
+                        Ajouter
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- BODY -->
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle">
+
+                        <thead class="table-dark">
+
+                            <tr>
+
+                                <th>#</th>
+                                <th>Image</th>
+                                <th>Titre</th>
+                                <th>Contenu</th>
+                                <th width="160">Actions</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for c in communiques %}
+
+                            <tr>
+
+                                <td>{{ loop.index }}</td>
+
+                                <td>
+
+                                    {% if c.image %}
+
+                                    <img src="{{ url_for('static', filename='uploads/' ~ c.image) }}"
+                                        class="rounded shadow-sm" style="width:80px;height:60px;object-fit:cover;">
+
+                                    {% else %}
+
+                                    <span class="text-muted">Aucune image</span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+                                    <strong>{{ c.titre }}</strong>
+                                </td>
+
+                                <td>
+                                    {{ c.contenus[:60] }}...
+                                </td>
+
+                                <td>
+
+                                    <div class="d-flex gap-2">
+
+                                        <!-- MODIFIER -->
+                                        <button class="btn btn-warning btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#editModal{{ c.id }}">
+
+                                            <i class="bi bi-pencil-square"></i>
+
+                                        </button>
+
+                                        <!-- SUPPRIMER -->
+                                        <a href="{{ url_for('delete_communique', id=c.id) }}"
+                                            class="btn btn-danger btn-sm">
+
+                                            <i class="bi bi-trash-fill"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            <!-- ================= MODAL EDIT ================= -->
+                            <div class="modal fade" id="editModal{{ c.id }}" tabindex="-1">
+
+                                <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                                    <div class="modal-content">
+
+                                        <div class="modal-header bg-warning">
+
+                                            <h5 class="modal-title">
+                                                Modifier le communiqué
+                                            </h5>
+
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal">
+                                            </button>
+
+                                        </div>
+
+                                        <form method="POST" action="{{ url_for('edit_communique', id=c.id) }}"
+                                            enctype="multipart/form-data">
+
+                                            <div class="modal-body">
+
+                                                <div class="mb-3">
+
+                                                    <label>Titre</label>
+                                                    <input type="text" name="titre" class="form-control"
+                                                        value="{{ c.titre }}" required>
+
+                                                </div>
+
+                                                <div class="mb-3">
+
+                                                    <label>Image</label>
+                                                    <input type="file" name="image" class="form-control">
+
+                                                </div>
+
+                                                {% if c.image %}
+
+                                                <div class="mb-3 text-center">
+
+                                                    <img src="{{ url_for('static', filename='uploads/' ~ c.image) }}"
+                                                        class="img-fluid rounded" style="max-height:200px;">
+
+                                                </div>
+
+                                                {% endif %}
+
+                                                <div class="mb-3">
+
+                                                    <label>Contenu</label>
+                                                    <textarea name="contenus" class="form-control" rows="6"
+                                                        required>{{ c.contenus }}</textarea>
+
+                                                </div>
+
+                                            </div>
+
+                                            <div class="modal-footer">
+
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                                                    Fermer
+
+                                                </button>
+
+                                                <button type="submit" class="btn btn-warning">
+
+                                                    Modifier
+
+                                                </button>
+
+                                            </div>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= MODAL AJOUT ================= -->
+<div class="modal fade" id="addCommuniqueModal" tabindex="-1">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary text-white">
+
+                <h5 class="modal-title">
+                    Ajouter un communiqué
+                </h5>
+
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <form method="POST" action="{{ url_for('add_communique') }}" enctype="multipart/form-data">
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+
+                        <label>Titre</label>
+                        <input type="text" name="titre" class="form-control" required>
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label>Image</label>
+                        <input type="file" name="image" class="form-control">
+
+                    </div>
+
+                    <div class="mb-3">
+
+                        <label>Contenu</label>
+                        <textarea name="contenus" class="form-control" rows="6" required></textarea>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                        Fermer
+
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+
+                        Enregistrer
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+
+    .modal-content {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .btn {
+        border-radius: 10px;
+    }
+
+    @media(max-width:768px) {
+
+        .card-header {
+            text-align: center;
+        }
+
+        .card-header .btn {
+            width: 100%;
+        }
+
+        table {
+            font-size: 13px;
+        }
+
+    }
+</style>
+
+{% endblock %}

@@ -1,0 +1,531 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des élèves{% endblock %}
+
+{% block content %}
+
+<div class="row">
+
+    <div class="col-12">
+
+        <div class="card custom-card shadow-sm border-0">
+
+            <!-- HEADER -->
+            <div class="card-header bg-warning">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                    <h4 class="mb-0 text-dark">
+
+                        <i class="bi bi-people-fill"></i>
+                        Gestion des élèves
+
+                    </h4>
+
+                    <button class="btn btn-dark btn-sm mt-2 mt-md-0" data-bs-toggle="modal"
+                        data-bs-target="#addEleveModal">
+
+                        <i class="bi bi-plus-circle-fill"></i>
+                        Ajouter un élève
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- BODY -->
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle datatable">
+
+                        <thead class="table-dark">
+
+                            <tr>
+
+                                <th>#</th>
+                                <th>Matricule</th>
+                                <th>Nom complet</th>
+                                <th>Sexe</th>
+                                <th>Option</th>
+                                <th>Classe</th>
+                                <th width="180">Actions</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for eleve in eleves %}
+
+                            <tr>
+
+                                <td>{{ loop.index }}</td>
+
+                                <td>
+
+                                    <span class="badge bg-dark p-2">
+
+                                        {{ eleve.matricule }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <strong>
+                                        {{ eleve.nom }}
+                                        {{ eleve.postnom }}
+                                        {{ eleve.prenom }}
+                                    </strong>
+
+                                </td>
+
+                                <td>
+
+                                    {% if eleve.sexe == 'Masculin' %}
+
+                                    <span class="badge bg-primary">
+
+                                        Masculin
+
+                                    </span>
+
+                                    {% else %}
+
+                                    <span class="badge bg-danger">
+
+                                        Féminin
+
+                                    </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge bg-success">
+
+                                        {{ eleve.option_nom }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge bg-warning text-dark">
+
+                                        {{ eleve.classe_nom }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+
+                                        <!-- BTN MODIFIER -->
+                                        <button class="btn btn-warning btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#editEleveModal{{ eleve.id }}">
+
+                                            <i class="bi bi-pencil-square"></i>
+
+                                        </button>
+
+                                        <!-- BTN SUPPRIMER -->
+                                        <a href="{{ url_for('delete_eleve', id=eleve.id) }}"
+                                            class="btn btn-danger btn-sm btn-delete">
+
+                                            <i class="bi bi-trash-fill"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            <!-- MODAL MODIFICATION -->
+                            <div class="modal fade" id="editEleveModal{{ eleve.id }}" tabindex="-1">
+
+                                <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                                    <div class="modal-content">
+
+                                        <div class="modal-header bg-warning">
+
+                                            <h5 class="modal-title text-dark">
+
+                                                <i class="bi bi-pencil-square"></i>
+                                                Modifier l'élève
+
+                                            </h5>
+
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal">
+                                            </button>
+
+                                        </div>
+
+                                        <form method="POST" action="{{ url_for('edit_eleve', id=eleve.id) }}">
+
+                                            <div class="modal-body">
+
+                                                <div class="row">
+
+                                                    <div class="col-md-4 mb-3">
+
+                                                        <label class="form-label">
+                                                            Nom
+                                                        </label>
+
+                                                        <input type="text" name="nom" class="form-control"
+                                                            value="{{ eleve.nom }}" required>
+
+                                                    </div>
+
+                                                    <div class="col-md-4 mb-3">
+
+                                                        <label class="form-label">
+                                                            Postnom
+                                                        </label>
+
+                                                        <input type="text" name="postnom" class="form-control"
+                                                            value="{{ eleve.postnom }}" required>
+
+                                                    </div>
+
+                                                    <div class="col-md-4 mb-3">
+
+                                                        <label class="form-label">
+                                                            Prénom
+                                                        </label>
+
+                                                        <input type="text" name="prenom" class="form-control"
+                                                            value="{{ eleve.prenom }}" required>
+
+                                                    </div>
+
+                                                    <div class="col-md-6 mb-3">
+
+                                                        <label class="form-label">
+                                                            Sexe
+                                                        </label>
+
+                                                        <select name="sexe" class="form-select" required>
+
+                                                            <option value="Masculin" {% if eleve.sexe=='Masculin'
+                                                                %}selected{% endif %}>
+
+                                                                Masculin
+
+                                                            </option>
+
+                                                            <option value="Féminin" {% if eleve.sexe=='Féminin'
+                                                                %}selected{% endif %}>
+
+                                                                Féminin
+
+                                                            </option>
+
+                                                        </select>
+
+                                                    </div>
+
+                                                    <div class="col-md-6 mb-3">
+
+                                                        <label class="form-label">
+                                                            Option
+                                                        </label>
+
+                                                        <select name="option_id" class="form-select" required>
+
+                                                            {% for option in options %}
+
+                                                            <option value="{{ option.id }}" {% if
+                                                                option.id==eleve.option_id %}selected{% endif %}>
+
+                                                                {{ option.nom }}
+
+                                                            </option>
+
+                                                            {% endfor %}
+
+                                                        </select>
+
+                                                    </div>
+
+                                                    <div class="col-md-12 mb-3">
+
+                                                        <label class="form-label">
+                                                            Classe
+                                                        </label>
+
+                                                        <select name="classe_id" class="form-select" required>
+
+                                                            {% for classe in classes %}
+
+                                                            <option value="{{ classe.id }}" {% if
+                                                                classe.id==eleve.classe_id %}selected{% endif %}>
+
+                                                                {{ classe.nom }}
+
+                                                            </option>
+
+                                                            {% endfor %}
+
+                                                        </select>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+
+                                            <div class="modal-footer">
+
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                                                    Fermer
+
+                                                </button>
+
+                                                <button type="submit" class="btn btn-warning">
+
+                                                    <i class="bi bi-save-fill"></i>
+                                                    Modifier
+
+                                                </button>
+
+                                            </div>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL AJOUT -->
+<div class="modal fade" id="addEleveModal" tabindex="-1">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-warning">
+
+                <h5 class="modal-title text-dark">
+
+                    <i class="bi bi-plus-circle-fill"></i>
+                    Ajouter un élève
+
+                </h5>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <form method="POST" action="{{ url_for('add_eleve') }}">
+
+                <div class="modal-body">
+
+                    <div class="row">
+
+                        <div class="col-md-4 mb-3">
+
+                            <label class="form-label">
+                                Nom
+                            </label>
+
+                            <input type="text" name="nom" class="form-control" required>
+
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+
+                            <label class="form-label">
+                                Postnom
+                            </label>
+
+                            <input type="text" name="postnom" class="form-control" required>
+
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+
+                            <label class="form-label">
+                                Prénom
+                            </label>
+
+                            <input type="text" name="prenom" class="form-control" required>
+
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+                                Sexe
+                            </label>
+
+                            <select name="sexe" class="form-select" required>
+
+                                <option value="">
+                                    -- Sélectionner --
+                                </option>
+
+                                <option value="Masculin">
+                                    Masculin
+                                </option>
+
+                                <option value="Féminin">
+                                    Féminin
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+
+                            <label class="form-label">
+                                Option
+                            </label>
+
+                            <select name="option_id" class="form-select" required>
+
+                                <option value="">
+                                    -- Sélectionner --
+                                </option>
+
+                                {% for option in options %}
+
+                                <option value="{{ option.id }}">
+
+                                    {{ option.nom }}
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+
+                            <label class="form-label">
+                                Classe
+                            </label>
+
+                            <select name="classe_id" class="form-select" required>
+
+                                <option value="">
+                                    -- Sélectionner --
+                                </option>
+
+                                {% for classe in classes %}
+
+                                <option value="{{ classe.id }}">
+
+                                    {{ classe.nom }}
+
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                        Fermer
+
+                    </button>
+
+                    <button type="submit" class="btn btn-warning">
+
+                        <i class="bi bi-save-fill"></i>
+                        Enregistrer
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+
+    .modal-content {
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .btn {
+        border-radius: 10px;
+    }
+
+    .badge {
+        font-size: 13px;
+    }
+
+    @media(max-width:768px) {
+
+        .card-header {
+            text-align: center;
+        }
+
+        .card-header .btn {
+            width: 100%;
+        }
+
+        .table {
+            font-size: 13px;
+        }
+
+    }
+</style>
+
+{% endblock %}

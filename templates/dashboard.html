@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <!-- WELCOME -->
+    <div class="card p-4 mb-4 shadow-sm">
+        <h3>Bienvenue {{ session.get('user_nom') or session.get('parent_nom') }}</h3>
+
+        <p>
+            Statut :
+            {% if session.get('user_role') == 'admin' %}
+            <span class="badge bg-danger">Admin</span>
+            {% elif session.get('parent_id') %}
+            <span class="badge bg-primary">Parent</span>
+            {% else %}
+            <span class="badge bg-secondary">Utilisateur</span>
+            {% endif %}
+        </p>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    {% if is_admin %}
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+            <a href="{{ url_for('manage_options') }}" class="btn btn-primary w-100 p-4">Options</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{{ url_for('manage_classes') }}" class="btn btn-success w-100 p-4">Classes</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{{ url_for('manage_eleves') }}" class="btn btn-warning w-100 p-4">Élèves</a>
+        </div>
+
+        <div class="col-md-3">
+            <a href="{{ url_for('manage_communiques') }}" class="btn btn-danger w-100 p-4">Communiqués</a>
+        </div>
+
+    </div>
+
+    {% endif %}
+
+    <!-- PARENT DASHBOARD -->
+    {% if is_parent %}
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <a href="{{ url_for('parent_dashboard') }}" class="btn btn-info w-100 p-4">
+                Communiqués
+            </a>
+        </div>
+
+        <div class="col-md-6">
+            <a href="{{ url_for('mes_enfants') }}" class="btn btn-dark w-100 p-4">
+                Mes enfants
+            </a>
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

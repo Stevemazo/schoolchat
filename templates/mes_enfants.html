@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes enfants{% endblock %}
+
+{% block content %}
+
+<div class="container py-3">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h4>👨👩👧 Mes enfants</h4>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEnfantModal">
+
+            + Demander ajout
+
+        </button>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="card shadow-sm">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        <th>Nom</th>
+                        <th>Postnom</th>
+                        <th>Prénom</th>
+                        <th>Sexe</th>
+                        <th>Matricule</th>
+                        <th>Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for e in enfants %}
+
+                    <tr>
+
+                        <td>{{ e.nom }}</td>
+                        <td>{{ e.postnom }}</td>
+                        <td>{{ e.prenom }}</td>
+                        <td>{{ e.sexe }}</td>
+                        <td>{{ e.matricule }}</td>
+
+                        <td>
+
+                            <!-- SUPPRIMER -->
+                            <a href="{{ url_for('supprimer_enfant', eleve_id=e.id) }}" class="btn btn-danger btn-sm"
+                                onclick="return confirm('Retirer cet enfant ?')">
+
+                                🗑
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ================= MODAL AJOUT DEMANDE ================= -->
+<div class="modal fade" id="addEnfantModal" tabindex="-1">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('demande_ajout_enfant') }}">
+
+                <div class="modal-header">
+
+                    <h5>Demande ajout enfant</h5>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <label class="form-label">Sélectionner un élève</label>
+
+                    <select name="eleve_id" class="form-select" required>
+
+                        {% for e in eleves %}
+
+                        <option value="{{ e.id }}">
+                            {{ e.nom }} {{ e.postnom }} {{ e.prenom }} - {{ e.matricule }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <div class="alert alert-info mt-3">
+                        ⚠️ La demande doit être validée par l'administration
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button class="btn btn-primary">
+                        Envoyer la demande
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    body {
+        background: #f4f6f9;
+    }
+
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+</style>
+
+{% endblock %}

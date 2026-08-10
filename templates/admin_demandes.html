@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Demandes enfants{% endblock %}
+
+{% block content %}
+
+<div class="container py-3">
+
+    <h4>📩 Demandes d'ajout d'enfants</h4>
+
+    <div class="card shadow-sm mt-3">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead class="table-dark">
+
+                    <tr>
+                        <th>Parent</th>
+                        <th>Élève</th>
+                        <th>Matricule</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for d in demandes %}
+
+                    <tr>
+
+                        <td>{{ d.parent_nom }} {{ d.parent_prenom }}</td>
+
+                        <td>
+                            {{ d.eleve_nom }} {{ d.postnom }} {{ d.eleve_prenom }}
+                        </td>
+
+                        <td>{{ d.matricule }}</td>
+
+                        <td>{{ d.date_demande }}</td>
+
+                        <td>
+
+                            <a href="{{ url_for('accepter_demande', id=d.id) }}" class="btn btn-success btn-sm">
+
+                                ✔ Accepter
+
+                            </a>
+
+                            <a href="{{ url_for('refuser_demande', id=d.id) }}" class="btn btn-danger btn-sm">
+
+                                ❌ Refuser
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des classes{% endblock %}
+
+{% block content %}
+
+<div class="row">
+
+    <div class="col-12">
+
+        <!-- CARD -->
+        <div class="card custom-card shadow-sm border-0">
+
+            <!-- HEADER -->
+            <div class="card-header bg-success text-white">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                    <h4 class="mb-0">
+                        <i class="bi bi-building"></i>
+                        Gestion des classes
+                    </h4>
+
+                    <button class="btn btn-light btn-sm mt-2 mt-md-0" data-bs-toggle="modal"
+                        data-bs-target="#addClasseModal">
+
+                        <i class="bi bi-plus-circle-fill"></i>
+                        Ajouter une classe
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- BODY -->
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-hover align-middle datatable">
+
+                        <thead class="table-dark">
+
+                            <tr>
+
+                                <th>#</th>
+                                <th>Nom de la classe</th>
+                                <th width="180">Actions</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for classe in classes %}
+
+                            <tr>
+
+                                <td>{{ loop.index }}</td>
+
+                                <td>
+
+                                    <span class="badge bg-success p-2">
+
+                                        {{ classe.nom }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+
+                                        <!-- BTN MODIFIER -->
+                                        <button class="btn btn-warning btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#editClasseModal{{ classe.id }}">
+
+                                            <i class="bi bi-pencil-square"></i>
+
+                                        </button>
+
+                                        <!-- BTN SUPPRIMER -->
+                                        <a href="{{ url_for('delete_classe', id=classe.id) }}"
+                                            class="btn btn-danger btn-sm btn-delete">
+
+                                            <i class="bi bi-trash-fill"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+
+                            <!-- MODAL MODIFICATION -->
+                            <div class="modal fade" id="editClasseModal{{ classe.id }}" tabindex="-1">
+
+                                <div class="modal-dialog modal-dialog-centered">
+
+                                    <div class="modal-content">
+
+                                        <div class="modal-header bg-success text-white">
+
+                                            <h5 class="modal-title">
+
+                                                <i class="bi bi-pencil-square"></i>
+                                                Modifier la classe
+
+                                            </h5>
+
+                                            <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal">
+                                            </button>
+
+                                        </div>
+
+                                        <form method="POST" action="{{ url_for('edit_classe', id=classe.id) }}">
+
+                                            <div class="modal-body">
+
+                                                <div class="mb-3">
+
+                                                    <label class="form-label">
+                                                        Nom de la classe
+                                                    </label>
+
+                                                    <input type="text" name="nom" class="form-control"
+                                                        value="{{ classe.nom }}" required>
+
+                                                </div>
+
+                                            </div>
+
+                                            <div class="modal-footer">
+
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                                                    Fermer
+
+                                                </button>
+
+                                                <button type="submit" class="btn btn-success">
+
+                                                    <i class="bi bi-save-fill"></i>
+                                                    Modifier
+
+                                                </button>
+
+                                            </div>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL AJOUT -->
+<div class="modal fade" id="addClasseModal" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header bg-success text-white">
+
+                <h5 class="modal-title">
+
+                    <i class="bi bi-plus-circle-fill"></i>
+                    Ajouter une classe
+
+                </h5>
+
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+            <form method="POST" action="{{ url_for('add_classe') }}">
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+
+                        <label class="form-label">
+                            Nom de la classe
+                        </label>
+
+                        <input type="text" name="nom" class="form-control" placeholder="Ex : 1ère Commerciale" required>
+
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+
+                        Fermer
+
+                    </button>
+
+                    <button type="submit" class="btn btn-success">
+
+                        <i class="bi bi-save-fill"></i>
+                        Enregistrer
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    .table td,
+    .table th {
+        vertical-align: middle;
+    }
+
+    .badge {
+        font-size: 14px;
+    }
+
+    .modal-content {
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .btn {
+        border-radius: 10px;
+    }
+
+    @media(max-width:768px) {
+
+        .card-header {
+            text-align: center;
+        }
+
+        .card-header .btn {
+            width: 100%;
+        }
+
+        .table {
+            font-size: 14px;
+        }
+
+    }
+</style>
+
+{% endblock %}

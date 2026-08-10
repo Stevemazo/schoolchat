@@ -1,0 +1,635 @@
+{% extends 'base.html' %}
+
+{% block title %}Espace Parents{% endblock %}
+
+{% block content %}
+
+<div class="container py-3">
+
+    <!-- HEADER -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+
+            <h4 class="mb-1">
+                👋 Bienvenue {{ session['parent_nom'] }}
+            </h4>
+
+            <small class="text-muted">
+                Espace parents - Communiqués de l’école
+            </small>
+
+        </div>
+    </div>
+
+    <!-- COMMUNIQUES -->
+    {% for c in communiques %}
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <!-- HEADER COMMUNIQUE -->
+        <div class="card-body d-flex justify-content-between align-items-center">
+
+            <div>
+                <h5 class="fw-bold mb-1">{{ c.titre }}</h5>
+                <small class="text-muted">📅 {{ c.date_ajout }}</small>
+            </div>
+
+            <!-- LIKE -->
+            <button class="btn btn-outline-danger btn-sm btn-like {% if c.liked %}active{% endif %}"
+                data-id="{{ c.id }}">
+
+                ❤️ <span id="like-{{ c.id }}">{{ c.likes or 0 }}</span>
+
+            </button>
+
+        </div>
+
+        <!-- IMAGE -->
+        {% if c.image %}
+
+        <img src="{{ url_for('static', filename='uploads/' ~ c.image) }}" class="img-fluid"
+            style="max-height:400px; object-fit:cover;">
+
+        {% endif %}
+
+        <!-- CONTENU -->
+        <div class="card-body">
+
+            <p style="white-space: pre-line;">
+                {{ c.contenus }}
+            </p>
+
+            <hr>
+
+            <!-- COMMENTAIRES -->
+            <h6>💬 Commentaires</h6>
+
+            <div class="comment-section" id="comment-list-{{ c.id }}">
+
+                {% for cm in c.commentaires %}
+
+                <div class="border rounded p-2 mb-2 bg-light comment-item">
+
+                    <small class="text-muted">
+
+                        👤
+
+                        {% if cm.parent_id %}
+                        {{ cm.parent_nom }} {{ cm.parent_prenom }}
+                        {% else %}
+                        {{ cm.user_nom }}
+                        {% endif %}
+
+                    </small>
+
+                    <p class="mb-1 comment-content">
+                        {{ cm.contenu }}
+                    </p>
+
+                    <!-- ACTIONS COMMENT -->
+                    <div class="d-flex gap-2 align-items-center mb-2 flex-wrap">
+
+                        {% if cm.parent_id == session['parent_id'] or session.get('user_id') %}
+
+                        <button class="btn btn-sm btn-danger btn-delete-comment" data-id="{{ cm.id }}">
+
+                            🗑
+
+                        </button>
+
+                        <button class="btn btn-sm btn-warning btn-edit-comment" data-id="{{ cm.id }}"
+                            data-content="{{ cm.contenu }}">
+
+                            ✏
+
+                        </button>
+
+                        {% endif %}
+
+                        <button class="btn btn-sm btn-link reply-btn" data-comment="{{ cm.id }}"
+                            data-communique="{{ c.id }}">
+
+                            ↩ Répondre
+
+                        </button>
+
+                    </div>
+
+                    <!-- REPONSES -->
+                    <div class="reponses">
+
+                        {% for rp in cm.reponses %}
+
+                        <div class="ms-4 mt-2 border-start ps-3 reponse-item">
+
+                            <small class="text-primary">
+
+                                ↪
+
+                                {% if rp.parent_id %}
+                                {{ rp.parent_nom }} {{ rp.parent_prenom }}
+                                {% else %}
+                                {{ rp.user_nom }}
+                                {% endif %}
+
+                            </small>
+
+                            <p class="mb-1 reponse-content">
+                                {{ rp.contenu }}
+                            </p>
+
+                            <div class="d-flex gap-2 mt-1 flex-wrap">
+
+                                {% if rp.parent_id == session['parent_id'] %}
+
+                                <button class="btn btn-sm btn-warning btn-edit-reponse" data-id="{{ rp.id }}"
+                                    data-content="{{ rp.contenu }}">
+
+                                    ✏
+
+                                </button>
+
+                                {% endif %}
+
+                                {% if rp.parent_id == session['parent_id'] or session.get('user_id') %}
+
+                                <button class="btn btn-sm btn-danger btn-delete-reponse" data-id="{{ rp.id }}">
+
+                                    🗑
+
+                                </button>
+
+                                {% endif %}
+
+                                <!-- REPONDRE A UNE REPONSE -->
+                                <button class="btn btn-sm btn-link reply-btn" data-comment="{{ cm.id }}"
+                                    data-communique="{{ c.id }}">
+
+                                    ↩ Répondre
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- REPLY BOX -->
+                    <div class="reply-box mt-2" style="display:none;">
+
+                        <input type="text" class="form-control reply-input mb-2" placeholder="Votre réponse...">
+
+                        <button class="btn btn-sm btn-primary send-reply" data-comment="{{ cm.id }}"
+                            data-communique="{{ c.id }}">
+
+                            Envoyer
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- COMMENT INPUT -->
+            <div class="input-group mt-3">
+
+                <input type="text" class="form-control comment-input" placeholder="Écrire un commentaire...">
+
+                <button class="btn btn-primary btn-comment" data-id="{{ c.id }}">
+
+                    Envoyer
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+
+    /* ================= AJOUT COMMENTAIRE ================= */
+
+    $(document).on("click", ".btn-comment", function () {
+
+        let btn = $(this);
+
+        let communique_id = btn.data("id");
+
+        let input = btn.closest(".input-group").find(".comment-input");
+
+        let contenu = input.val();
+
+        if (contenu.trim() === "") return;
+
+        $.ajax({
+
+            url: "/add_commentaire",
+
+            method: "POST",
+
+            contentType: "application/json",
+
+            data: JSON.stringify({
+
+                communique_id: communique_id,
+                contenu: contenu
+
+            }),
+
+            success: function (res) {
+
+                if (res.status === "success") {
+
+                    $("#comment-list-" + communique_id).append(`
+
+<div class="border rounded p-2 mb-2 bg-light comment-item">
+
+    <small class="text-muted">
+        👤 ${res.nom}
+    </small>
+
+    <p class="mb-1 comment-content">
+        ${res.contenu}
+    </p>
+
+    <div class="d-flex gap-2 align-items-center mb-2 flex-wrap">
+
+        <button class="btn btn-sm btn-danger btn-delete-comment"
+                data-id="${res.commentaire_id}">
+
+            🗑
+
+        </button>
+
+        <button class="btn btn-sm btn-warning btn-edit-comment"
+                data-id="${res.commentaire_id}"
+                data-content="${res.contenu}">
+
+            ✏
+
+        </button>
+
+        <button class="btn btn-sm btn-link reply-btn"
+                data-comment="${res.commentaire_id}"
+                data-communique="${communique_id}">
+
+            ↩ Répondre
+
+        </button>
+
+    </div>
+
+    <div class="reponses"></div>
+
+    <div class="reply-box mt-2" style="display:none;">
+
+        <input type="text"
+               class="form-control reply-input mb-2"
+               placeholder="Votre réponse...">
+
+        <button class="btn btn-sm btn-primary send-reply"
+                data-comment="${res.commentaire_id}"
+                data-communique="${communique_id}">
+
+            Envoyer
+
+        </button>
+
+    </div>
+
+</div>
+
+                    `);
+
+                    input.val("");
+
+                }
+
+            }
+
+        });
+
+    });
+
+    /* ================= DELETE COMMENT ================= */
+
+    $(document).on("click", ".btn-delete-comment", function () {
+
+        let id = $(this).data("id");
+
+        let box = $(this).closest(".comment-item");
+
+        $.get("/delete_commentaire/" + id, function (res) {
+
+            if (res.status === "success") {
+
+                box.remove();
+
+            }
+
+        });
+
+    });
+
+    /* ================= OUVRIR REPONSE ================= */
+
+    $(document).on("click", ".reply-btn", function () {
+
+        let commentItem = $(this).closest(".comment-item");
+
+        commentItem.find(".reply-box").toggle();
+
+    });
+
+    /* ================= AJOUT REPONSE ================= */
+
+    $(document).on("click", ".send-reply", function () {
+
+        let btn = $(this);
+
+        let box = btn.closest(".reply-box");
+
+        let input = box.find(".reply-input");
+
+        let contenu = input.val();
+
+        if (contenu.trim() === "") return;
+
+        $.ajax({
+
+            url: "/add_reponse",
+
+            method: "POST",
+
+            contentType: "application/json",
+
+            data: JSON.stringify({
+
+                communique_id: btn.data("communique"),
+                commentaire_id: btn.data("comment"),
+                contenu: contenu
+
+            }),
+
+            success: function (res) {
+
+                if (res.status === "success") {
+
+                    btn.closest(".comment-item").find(".reponses").append(`
+
+<div class="ms-4 mt-2 border-start ps-3 reponse-item">
+
+    <small class="text-primary">
+        ↪ ${res.nom}
+    </small>
+
+    <p class="mb-1 reponse-content">
+        ${res.contenu}
+    </p>
+
+    <div class="d-flex gap-2 mt-1 flex-wrap">
+
+        <button class="btn btn-sm btn-warning btn-edit-reponse"
+                data-id="${res.reponse_id}"
+                data-content="${res.contenu}">
+
+            ✏
+
+        </button>
+
+        <button class="btn btn-sm btn-danger btn-delete-reponse"
+                data-id="${res.reponse_id}">
+
+            🗑
+
+        </button>
+
+        <button class="btn btn-sm btn-link reply-btn"
+                data-comment="${btn.data("comment")}"
+                data-communique="${btn.data("communique")}">
+
+            ↩ Répondre
+
+        </button>
+
+    </div>
+
+</div>
+
+                    `);
+
+                    input.val("");
+
+                    box.hide();
+
+                }
+
+            }
+
+        });
+
+    });
+
+    /* ================= LIKE ================= */
+
+    $(document).on("click", ".btn-like", function () {
+
+        let id = $(this).data("id");
+
+        let btn = $(this);
+
+        $.get("/like_communique/" + id, function (res) {
+
+            if (res.status === "liked") {
+
+                btn.addClass("active");
+
+            } else {
+
+                btn.removeClass("active");
+
+            }
+
+            $("#like-" + id).text(res.likes);
+
+        });
+
+    });
+
+    /* ================= EDIT COMMENT ================= */
+
+    $(document).on("click", ".btn-edit-comment", function () {
+
+        let id = $(this).data("id");
+
+        let oldContent = $(this).data("content");
+
+        let nouveau = prompt("Modifier commentaire :", oldContent);
+
+        if (!nouveau) return;
+
+        let box = $(this).closest(".comment-item");
+
+        let btn = $(this);
+
+        $.ajax({
+
+            url: "/edit_commentaire/" + id,
+
+            method: "POST",
+
+            contentType: "application/json",
+
+            data: JSON.stringify({
+
+                contenu: nouveau
+
+            }),
+
+            success: function (res) {
+
+                if (res.status === "success") {
+
+                    box.find(".comment-content").text(res.contenu);
+
+                    btn.attr("data-content", res.contenu);
+
+                }
+
+            }
+
+        });
+
+    });
+
+    /* ================= DELETE REPONSE ================= */
+
+    $(document).on("click", ".btn-delete-reponse", function () {
+
+        let id = $(this).data("id");
+
+        let box = $(this).closest(".reponse-item");
+
+        $.get("/delete_reponse/" + id, function (res) {
+
+            if (res.status === "success") {
+
+                box.remove();
+
+            }
+
+        });
+
+    });
+
+    /* ================= EDIT REPONSE ================= */
+
+    $(document).on("click", ".btn-edit-reponse", function () {
+
+        let id = $(this).data("id");
+
+        let oldContent = $(this).data("content");
+
+        let nouveau = prompt("Modifier réponse :", oldContent);
+
+        if (!nouveau) return;
+
+        let box = $(this).closest(".reponse-item");
+
+        let btn = $(this);
+
+        $.ajax({
+
+            url: "/edit_reponse/" + id,
+
+            method: "POST",
+
+            contentType: "application/json",
+
+            data: JSON.stringify({
+
+                contenu: nouveau
+
+            }),
+
+            success: function (res) {
+
+                if (res.status === "success") {
+
+                    box.find(".reponse-content").text(res.contenu);
+
+                    btn.attr("data-content", res.contenu);
+
+                }
+
+            }
+
+        });
+
+    });
+
+</script>
+
+<!-- ================= STYLE ================= -->
+
+<style>
+    body {
+        background: #f4f6f9;
+    }
+
+    .card {
+        border-radius: 15px;
+    }
+
+    .comment-section {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .reply-box {
+        width: 100%;
+    }
+
+    .btn-like.active {
+        background-color: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+
+    .reponse-item {
+        background: #fff;
+        border-radius: 8px;
+        padding: 10px;
+    }
+
+    @media(max-width:768px) {
+
+        h5 {
+            font-size: 1rem;
+        }
+
+        .btn {
+            font-size: 13px;
+        }
+
+    }
+</style>
+
+{% endblock %}

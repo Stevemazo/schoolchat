@@ -1,0 +1,1098 @@
+{% extends 'base.html' %}
+
+{% block title %}Messagerie{% endblock %}
+
+{% block content %}
+
+<div class="messenger-container">
+
+    <div class="messenger-sidebar">
+
+        <div class="sidebar-header">
+            <h5 class="mb-0">💬 Messagerie</h5>
+        </div>
+
+        <div class="search-box">
+
+            <input type="text" id="searchUser" class="form-control" placeholder="Rechercher un parent ou admin...">
+
+            <div id="search-results" class="search-results-box"></div>
+
+        </div>
+
+        <div class="conversation-list" id="conversation-list">
+
+            {% for conv in conversations %}
+
+            <div class="conversation-item open-conversation {% if loop.first %}active{% endif %}"
+                data-conversation="{{ conv.id }}" data-user="{{ conv.other_id }}" data-type="{{ conv.other_type }}"
+                data-name="{{ conv.nom }}">
+
+                <div class="conversation-avatar">
+
+                    {% if conv.other_type == 'admin' %}
+                    👨💼
+                    {% else %}
+                    👨👩👧
+                    {% endif %}
+
+                </div>
+
+                <div class="conversation-info">
+
+                    <div class="d-flex justify-content-between">
+
+                        <strong>{{ conv.nom }}</strong>
+
+                        <small class="text-muted">
+
+                            {% if conv.last_time %}
+                            {{ conv.last_time }}
+                            {% endif %}
+
+                        </small>
+
+                    </div>
+
+                    <div class="last-message">
+                        {{ conv.last_message if conv.last_message else 'Aucun message' }}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+
+                        <small class="user-status">
+
+                            {% if conv.online %}
+                            <span class="text-success">● En ligne</span>
+                            {% else %}
+                            <span class="text-muted">● Hors ligne</span>
+                            {% endif %}
+
+                        </small>
+
+                        <span
+                            class="badge bg-danger rounded-pill unread-badge {% if conv.unread_count <= 0 %}d-none{% endif %}">
+                            {{ conv.unread_count }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <div class="messenger-chat">
+
+        <div class="chat-header">
+
+            <div>
+
+                <h6 class="mb-0" id="chat-user-name">
+                    Sélectionnez une conversation
+                </h6>
+
+                <small id="chat-user-status">
+                    Aucun utilisateur sélectionné
+                </small>
+
+            </div>
+
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+
+            <div class="empty-chat">
+                💬 Ouvrez une conversation pour commencer
+            </div>
+
+        </div>
+
+        <div id="file-preview"></div>
+
+        <div class="chat-input-box">
+
+            <label class="upload-btn">
+                📎
+                <input type="file" id="message-file" hidden>
+            </label>
+
+            <input type="text" id="message-input" class="form-control" placeholder="Écrire un message...">
+
+            <button class="btn btn-primary" id="send-message">
+                Envoyer
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="popup-notification">
+
+    <div class="popup-header">
+        🔔 Nouveau message
+    </div>
+
+    <div id="popup-message"></div>
+
+</div>
+
+<audio id="notifSound">
+    <source src="{{ url_for('static', filename='notification.mp3') }}" type="audio/mpeg">
+</audio>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+
+    const socket = io();
+
+    let currentConversation = null;
+    let currentReceiver = null;
+    let currentReceiverType = null;
+
+    function escapeHtml(text) {
+
+        if (!text) return '';
+
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+
+    }
+
+    function renderFile(file) {
+
+        if (!file) return '';
+
+        const ext = file.split('.').pop().toLowerCase();
+
+        const imageExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+        if (imageExt.includes(ext)) {
+
+            return `
+                <div class="mt-2">
+                    <a href="/static/uploads/chat/${file}" target="_blank">
+                        <img src="/static/uploads/chat/${file}"
+                             class="chat-image">
+                    </a>
+                </div>
+            `;
+
+        }
+
+        return `
+            <div class="mt-2">
+                <a href="/static/uploads/chat/${file}" target="_blank" class="file-link">
+                    📎 ${file}
+                </a>
+            </div>
+        `;
+
+    }
+
+    function appendMessage(data, mine = false) {
+
+        $(".empty-chat").remove();
+
+        let status = '';
+
+        if (mine) {
+
+            status = data.is_seen
+                ? '✔✔ Vu'
+                : '✔ Envoyé';
+
+        }
+
+        const html = `
+            <div class="message ${mine ? 'mine' : 'other'}"
+                 id="message-${data.message_id || ''}">
+
+                <div class="message-content">
+
+                    ${data.message
+                ? `<div>${escapeHtml(data.message)}</div>`
+                : ''}
+
+                    ${renderFile(data.file)}
+
+                    <div class="message-time">
+
+                        ${data.time || data.date || ''}
+
+                        ${mine
+                ? `
+                                <span class="seen-status"
+                                      data-message-id="${data.message_id || ''}">
+                                    ${status}
+                                </span>
+                            `
+                : ''}
+
+                    </div>
+
+                </div>
+
+            </div>
+        `;
+
+        $("#chat-messages").append(html);
+
+        scrollBottom();
+
+    }
+
+    function scrollBottom() {
+
+        const box = document.getElementById("chat-messages");
+
+        if (box) {
+            box.scrollTop = box.scrollHeight;
+        }
+
+    }
+
+    $(document).on("click", ".open-conversation", function () {
+
+        const conversation_id = $(this).data("conversation");
+        const user_id = $(this).data("user");
+        const type = $(this).data("type");
+        const name = $(this).data("name");
+
+        openConversation(
+            conversation_id,
+            user_id,
+            type,
+            name
+        );
+
+    });
+
+    function openConversation(conversation_id, user_id, type, name) {
+
+        currentConversation = conversation_id;
+        currentReceiver = user_id;
+        currentReceiverType = type;
+
+        $(".conversation-item").removeClass("active");
+
+        $(`[data-conversation="${conversation_id}"]`)
+            .addClass("active");
+
+        $("#chat-user-name").text(name);
+
+        $("#chat-user-status").text("En ligne");
+
+        socket.emit("join_conversation", {
+            conversation_id: conversation_id
+        });
+
+        $.get(`/get_messages/${conversation_id}`, function (res) {
+
+            $("#chat-messages").html("");
+
+            if (res.messages.length <= 0) {
+
+                $("#chat-messages").html(`
+                    <div class="empty-chat">
+                        Aucun message
+                    </div>
+                `);
+
+            } else {
+
+                res.messages.forEach(msg => {
+
+                    appendMessage(msg, msg.mine);
+
+                });
+
+            }
+
+            socket.emit("message_seen", {
+                conversation_id: conversation_id
+            });
+
+            loadConversations();
+
+            scrollBottom();
+
+        });
+
+    }
+
+    $("#send-message").on("click", function () {
+        sendMessage();
+    });
+
+    $("#message-input").on("keypress", function (e) {
+
+        if (e.which === 13) {
+
+            e.preventDefault();
+
+            sendMessage();
+
+        }
+
+    });
+
+    function sendMessage() {
+
+        if (!currentConversation) {
+
+            alert("Veuillez sélectionner une conversation");
+
+            return;
+
+        }
+
+        const message = $("#message-input").val().trim();
+
+        const fileInput = $("#message-file")[0];
+
+        const file = fileInput.files[0];
+
+        if (message === "" && !file) {
+            return;
+        }
+
+        let formData = new FormData();
+
+        formData.append(
+            "conversation_id",
+            currentConversation
+        );
+
+        formData.append(
+            "message",
+            message
+        );
+
+        if (file) {
+
+            formData.append(
+                "file",
+                file
+            );
+
+        }
+
+        $("#send-message")
+            .prop("disabled", true)
+            .text("Envoi...");
+
+        $.ajax({
+
+            url: "/send_message",
+            method: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+
+            success: function (res) {
+
+                $("#send-message")
+                    .prop("disabled", false)
+                    .text("Envoyer");
+
+                if (res.status === "success") {
+
+                    appendMessage({
+                        message_id: res.message_id,
+                        message: res.message,
+                        file: res.file,
+                        time: res.time,
+                        is_seen: 0
+                    }, true);
+
+                    $("#message-input").val("");
+
+                    $("#message-file").val("");
+
+                    $("#file-preview").html("");
+
+                    loadConversations();
+
+                } else {
+
+                    alert(res.message || "Erreur lors de l'envoi");
+
+                }
+
+            },
+
+            error: function (xhr) {
+
+                $("#send-message")
+                    .prop("disabled", false)
+                    .text("Envoyer");
+
+                console.log(xhr.responseText);
+
+                alert("Erreur serveur lors de l'envoi du message");
+
+            }
+
+        });
+
+    }
+
+    socket.on("new_message", function (data) {
+
+        if (
+            parseInt(currentConversation)
+            === parseInt(data.conversation_id)
+        ) {
+
+            appendMessage(data, false);
+
+            socket.emit("message_seen", {
+                conversation_id: data.conversation_id
+            });
+
+        }
+
+        $("#popup-message").html(`
+            <strong>${escapeHtml(data.sender_name)}</strong><br>
+            ${data.message
+                ? escapeHtml(data.message)
+                : '📎 Fichier envoyé'}
+        `);
+
+        $("#popup-notification").fadeIn();
+
+        const audio = document.getElementById("notifSound");
+
+        if (audio) {
+
+            audio.play().catch(() => { });
+
+        }
+
+        setTimeout(() => {
+
+            $("#popup-notification").fadeOut();
+
+        }, 4000);
+
+        loadConversations();
+
+    });
+
+    socket.on("messages_seen", function (data) {
+
+        if (
+            parseInt(currentConversation)
+            === parseInt(data.conversation_id)
+        ) {
+
+            $(".seen-status").html("✔✔ Vu");
+
+        }
+
+    });
+
+    $("#message-file").on("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) {
+
+            $("#file-preview").html("");
+
+            return;
+
+        }
+
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        const imageExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+
+        if (imageExt.includes(ext)) {
+
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+
+                $("#file-preview").html(`
+                    <div class="preview-container">
+                        <img src="${e.target.result}" class="preview-image">
+                        <div class="preview-name">${file.name}</div>
+                    </div>
+                `);
+
+            };
+
+            reader.readAsDataURL(file);
+
+        } else {
+
+            $("#file-preview").html(`
+                <div class="preview-file">
+                    📎 ${file.name}
+                </div>
+            `);
+
+        }
+
+    });
+
+    $("#searchUser").on("keyup", function () {
+
+        const keyword = $(this).val().trim();
+
+        if (keyword.length < 1) {
+
+            $("#search-results")
+                .hide()
+                .html("");
+
+            return;
+
+        }
+
+        $.get("/search_users", {
+            keyword: keyword
+        }, function (res) {
+
+            let html = "";
+
+            if (res.users.length > 0) {
+
+                res.users.forEach(user => {
+
+                    html += `
+                        <div class="search-user-item start-conversation"
+                             data-id="${user.id}"
+                             data-type="${user.type}"
+                             data-name="${user.nom}">
+
+                            <div>
+
+                                <strong>${user.nom}</strong>
+
+                                <small class="d-block text-muted">
+
+                                    ${user.type === 'admin'
+                            ? 'Administrateur'
+                            : 'Parent'}
+
+                                </small>
+
+                            </div>
+
+                            <div>
+
+                                ${user.online
+                            ? '<span class="text-success">●</span>'
+                            : '<span class="text-secondary">●</span>'}
+
+                            </div>
+
+                        </div>
+                    `;
+
+                });
+
+            } else {
+
+                html = `
+                    <div class="p-2 text-muted">
+                        Aucun utilisateur trouvé
+                    </div>
+                `;
+
+            }
+
+            $("#search-results")
+                .html(html)
+                .show();
+
+        });
+
+    });
+
+    $(document).on("click", ".start-conversation", function () {
+
+        const receiver_id = $(this).data("id");
+        const receiver_type = $(this).data("type");
+        const receiver_name = $(this).data("name");
+
+        $.ajax({
+
+            url: "/start_conversation",
+            method: "POST",
+            contentType: "application/json",
+
+            data: JSON.stringify({
+                receiver_id: receiver_id,
+                receiver_type: receiver_type
+            }),
+
+            success: function (res) {
+
+                if (res.status === "success") {
+
+                    openConversation(
+                        res.conversation_id,
+                        receiver_id,
+                        receiver_type,
+                        receiver_name
+                    );
+
+                    $("#search-results")
+                        .hide()
+                        .html("");
+
+                    $("#searchUser").val("");
+
+                    loadConversations();
+
+                }
+
+            }
+
+        });
+
+    });
+
+    function loadConversations() {
+
+        $.get("/load_conversations", function (res) {
+
+            let html = "";
+
+            res.conversations.forEach(conv => {
+
+                html += `
+                    <div class="conversation-item open-conversation
+                        ${parseInt(currentConversation) === parseInt(conv.id)
+                        ? 'active'
+                        : ''}"
+                         data-conversation="${conv.id}"
+                         data-user="${conv.other_id}"
+                         data-type="${conv.other_type}"
+                         data-name="${conv.nom}">
+
+                        <div class="conversation-avatar">
+
+                            ${conv.other_type === 'admin'
+                        ? '👨💼'
+                        : '👨👩👧'}
+
+                        </div>
+
+                        <div class="conversation-info">
+
+                            <div class="d-flex justify-content-between">
+
+                                <strong>${conv.nom}</strong>
+
+                                <small class="text-muted">
+                                    ${conv.last_time || ''}
+                                </small>
+
+                            </div>
+
+                            <div class="last-message">
+                                ${conv.last_message || 'Aucun message'}
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+
+                                <small class="user-status">
+
+                                    ${conv.online
+                        ? '<span class="text-success">● En ligne</span>'
+                        : '<span class="text-muted">● Hors ligne</span>'}
+
+                                </small>
+
+                                ${conv.unread_count > 0
+                        ? `
+                                        <span class="badge bg-danger rounded-pill unread-badge">
+                                            ${conv.unread_count}
+                                        </span>
+                                    `
+                        : ''}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                `;
+
+            });
+
+            $("#conversation-list").html(html);
+
+        });
+
+    }
+
+    $("#message-input").on("input", function () {
+
+        if (!currentConversation) return;
+
+        socket.emit("typing", {
+            conversation_id: currentConversation
+        });
+
+    });
+
+    socket.on("typing", function (data) {
+
+        if (
+            parseInt(currentConversation)
+            === parseInt(data.conversation_id)
+        ) {
+
+            $("#chat-user-status")
+                .html("✍️ En train d'écrire...");
+
+            clearTimeout(window.typingTimer);
+
+            window.typingTimer = setTimeout(() => {
+
+                $("#chat-user-status")
+                    .html("En ligne");
+
+            }, 2000);
+
+        }
+
+    });
+
+    socket.on("online_users", function (users) {
+
+        $(".conversation-item").each(function () {
+
+            const type = $(this).data("type");
+
+            const id = $(this).data("user");
+
+            let key = "";
+
+            if (type === "admin") {
+
+                key = "user_" + id;
+
+            } else {
+
+                key = "parent_" + id;
+
+            }
+
+            if (users[key]) {
+
+                $(this)
+                    .find(".user-status")
+                    .html('<span class="text-success">● En ligne</span>');
+
+            } else {
+
+                $(this)
+                    .find(".user-status")
+                    .html('<span class="text-muted">● Hors ligne</span>');
+
+            }
+
+        });
+
+    });
+
+    $(document).click(function (e) {
+
+        if (!$(e.target).closest('.search-box').length) {
+
+            $("#search-results").hide();
+
+        }
+
+    });
+
+    setInterval(() => {
+        loadConversations();
+    }, 3000);
+
+</script>
+
+<style>
+    .messenger-container {
+        display: flex;
+        height: 90vh;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .messenger-sidebar {
+        width: 350px;
+        border-right: 1px solid #ddd;
+        display: flex;
+        flex-direction: column;
+        background: white;
+    }
+
+    .sidebar-header {
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .search-box {
+        padding: 10px;
+        position: relative;
+    }
+
+    .search-results-box {
+        position: absolute;
+        width: 95%;
+        background: white;
+        z-index: 999;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        max-height: 250px;
+        overflow-y: auto;
+        display: none;
+    }
+
+    .search-user-item {
+        padding: 10px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .search-user-item:hover {
+        background: #f5f5f5;
+    }
+
+    .conversation-list {
+        flex: 1;
+        overflow-y: auto;
+    }
+
+    .conversation-item {
+        display: flex;
+        gap: 10px;
+        padding: 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #eee;
+        transition: 0.2s;
+    }
+
+    .conversation-item:hover {
+        background: #f5f5f5;
+    }
+
+    .conversation-item.active {
+        background: #e9f2ff;
+    }
+
+    .conversation-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: #eee;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .conversation-info {
+        flex: 1;
+    }
+
+    .messenger-chat {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chat-header {
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+        background: white;
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 15px;
+        background: #f0f2f5;
+    }
+
+    .message {
+        display: flex;
+        margin-bottom: 10px;
+    }
+
+    .message.mine {
+        justify-content: flex-end;
+    }
+
+    .message.other {
+        justify-content: flex-start;
+    }
+
+    .message-content {
+        max-width: 70%;
+        padding: 10px 15px;
+        border-radius: 15px;
+        word-break: break-word;
+    }
+
+    .mine .message-content {
+        background: #0d6efd;
+        color: white;
+    }
+
+    .mine .message-content a {
+        color: white;
+    }
+
+    .other .message-content {
+        background: white;
+    }
+
+    .message-time {
+        font-size: 11px;
+        margin-top: 5px;
+        opacity: 0.7;
+        text-align: right;
+    }
+
+    .chat-input-box {
+        display: flex;
+        gap: 10px;
+        padding: 15px;
+        border-top: 1px solid #ddd;
+        background: white;
+        align-items: center;
+    }
+
+    .upload-btn {
+        cursor: pointer;
+        font-size: 22px;
+    }
+
+    .empty-chat {
+        text-align: center;
+        margin-top: 100px;
+        color: #777;
+    }
+
+    .last-message {
+        font-size: 13px;
+        color: #777;
+        margin-top: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .seen-status {
+        margin-left: 5px;
+        font-size: 11px;
+        color: #d1e7ff;
+    }
+
+    #popup-notification {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        width: 300px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        display: none;
+        overflow: hidden;
+        z-index: 9999;
+    }
+
+    .popup-header {
+        background: #0d6efd;
+        color: white;
+        padding: 10px;
+        font-weight: bold;
+    }
+
+    #popup-message {
+        padding: 10px;
+    }
+
+    #file-preview {
+        padding: 10px;
+    }
+
+    .preview-image {
+        width: 120px;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+    }
+
+    .preview-name {
+        margin-top: 5px;
+        font-size: 12px;
+    }
+
+    .preview-file {
+        background: #f1f1f1;
+        padding: 8px;
+        border-radius: 8px;
+        display: inline-block;
+    }
+
+    .chat-image {
+        width: 200px;
+        border-radius: 10px;
+        margin-top: 5px;
+    }
+
+    .file-link {
+        text-decoration: none;
+    }
+
+    @media(max-width:768px) {
+
+        .messenger-container {
+            flex-direction: column;
+            height: auto;
+        }
+
+        .messenger-sidebar {
+            width: 100%;
+            height: 300px;
+        }
+
+        .message-content {
+            max-width: 90%;
+        }
+
+        #popup-notification {
+            width: 90%;
+            right: 5%;
+        }
+
+    }
+</style>
+
+{% endblock %}
